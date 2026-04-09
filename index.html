@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ESCOLTA</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,400&family=Rajdhani:wght@500;700&display=swap');
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    .deck { font-family: 'Rajdhani', sans-serif; background: #111; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .nav { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; padding-bottom: 4px; }
+    .nav-dot { width: 28px; height: 4px; background: #333; border: none; cursor: pointer; transition: background 0.2s; }
+    .nav-dot.active { background: #C9A84C; }
+    .slide { display: none; min-height: 420px; background: #0A0A0A; position: relative; overflow: hidden; }
+    .slide.active { display: flex; }
+    .gold-line-short { width: 60px; height: 1px; background: #C9A84C; }
+    .glow { color: #C9A84C; text-shadow: 0 0 8px rgba(201,168,76,0.9), 0 0 20px rgba(201,168,76,0.5), 0 0 40px rgba(201,168,76,0.25); }
+    .glow-white { color: #F5F0E8; text-shadow: 0 0 10px rgba(245,240,232,0.8), 0 0 25px rgba(245,240,232,0.4), 0 0 50px rgba(245,240,232,0.15); }
+
+    /* Scanner line — single pixel, no bar */
+    .scan-line {
+      position: absolute;
+      left: 0; right: 0;
+      height: 1px;
+      background: rgba(201,168,76,0.3);
+      pointer-events: none;
+      z-index: 10;
+      top: 0;
+    }
+
+    .s1 { align-items: center; justify-content: center; flex-direction: column; gap: 0; }
+    .s1 .corner-tl { position: absolute; top: 20px; left: 20px; width: 30px; height: 30px; border-top: 1px solid #C9A84C; border-left: 1px solid #C9A84C; }
+    .s1 .corner-br { position: absolute; bottom: 20px; right: 20px; width: 30px; height: 30px; border-bottom: 1px solid #C9A84C; border-right: 1px solid #C9A84C; }
+    .s1-title { font-family: 'Cormorant Garamond', serif; font-size: clamp(72px, 14vw, 110px); font-weight: 700; letter-spacing: 0.18em; text-align: center; line-height: 1; }
+    .s1-divider { width: 180px; height: 1px; background: #C9A84C; margin: 20px 0; box-shadow: 0 0 8px rgba(201,168,76,0.6); }
+    .s1-subtitle { font-size: clamp(11px, 2vw, 14px); font-weight: 500; color: #F5F0E8; letter-spacing: 0.35em; text-align: center; }
+
+    .s2 { flex-direction: row; }
+    .s2-left { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 40px 36px; gap: 16px; }
+    .s2-right { flex: 1; background: #141414; display: flex; align-items: center; justify-content: center; }
+    .s2-title { font-family: 'Cormorant Garamond', serif; font-size: clamp(30px, 5vw, 44px); font-weight: 700; color: #F5F0E8; line-height: 1.1; }
+    .s2-subtitle { font-size: 13px; color: #888; letter-spacing: 0.05em; line-height: 1.6; font-weight: 500; }
+    .s2-vline { width: 1px; background: #C9A84C; align-self: stretch; box-shadow: 0 0 6px rgba(201,168,76,0.5); }
+
+    .s3 { flex-direction: column; align-items: center; justify-content: center; padding: 40px; gap: 20px; }
+    .s3-title { font-family: 'Cormorant Garamond', serif; font-size: clamp(42px, 8vw, 72px); font-weight: 700; letter-spacing: 0.08em; text-align: center; line-height: 1; }
+    .s3-line { width: 80px; height: 1px; background: #C9A84C; box-shadow: 0 0 8px rgba(201,168,76,0.6); }
+    .s3-sub { font-size: clamp(14px, 2.5vw, 18px); letter-spacing: 0.12em; font-weight: 700; text-align: center; }
+
+    .s4 { flex-direction: column; align-items: center; justify-content: center; padding: 40px; }
+    .s4-title { font-family: 'Cormorant Garamond', serif; font-size: clamp(38px, 7vw, 60px); font-weight: 700; text-align: center; line-height: 1.1; }
+
+    .s5 { flex-direction: column; align-items: center; justify-content: center; }
+    .s5-bg-text {
+      position: absolute;
+      top: 10px;
+      left: 0; right: 0;
+      text-align: center;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(60px, 12vw, 90px);
+      font-weight: 700;
+      color: #C9A84C;
+      opacity: 0.06;
+      pointer-events: none;
+      line-height: 1;
+    }
+    .s5-content { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 20px; text-align: center; padding: 60px 40px 40px; }
+    .s5-title { font-family: 'Cormorant Garamond', serif; font-size: clamp(36px, 7vw, 58px); font-weight: 700; }
+    .s5-divider { width: 80px; height: 1px; background: #C9A84C; box-shadow: 0 0 8px rgba(201,168,76,0.6); }
+    .s5-sub { font-size: 13px; color: #888; letter-spacing: 0.3em; font-weight: 500; }
+
+    .s6 { flex-direction: column; align-items: center; justify-content: center; }
+    .s6-corner-tl { position: absolute; top: 20px; left: 20px; width: 30px; height: 30px; border-top: 1px solid #C9A84C; border-left: 1px solid #C9A84C; }
+    .s6-corner-br { position: absolute; bottom: 20px; right: 20px; width: 30px; height: 30px; border-bottom: 1px solid #C9A84C; border-right: 1px solid #C9A84C; }
+    .s6-values { font-size: clamp(11px, 2vw, 15px); font-weight: 700; letter-spacing: 0.35em; text-align: center; margin-bottom: 24px; }
+    .s6-divider { width: 120px; height: 1px; background: #C9A84C; margin-bottom: 24px; box-shadow: 0 0 8px rgba(201,168,76,0.5); }
+    .s6-quote { font-family: 'Cormorant Garamond', serif; font-size: clamp(13px, 2.5vw, 17px); font-style: italic; color: #888; letter-spacing: 0.08em; text-align: center; }
+
+    .slide-counter { text-align: center; font-size: 11px; color: #444; letter-spacing: 0.2em; font-family: 'Rajdhani', sans-serif; padding-top: 4px; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .slide.active > * { animation: fadeIn 0.35s ease forwards; }
+  </style>
+</head>
+<body>
+  <div class="deck">
+    <div class="nav" id="nav"></div>
+
+    <!-- SLIDE 1 -->
+    <div class="slide s1 active" id="slide-0">
+      <div class="scan-line" id="sl-0"></div>
+      <div class="corner-tl"></div>
+      <div class="corner-br"></div>
+      <div class="s1-title glow">ESCOLTA</div>
+      <div class="s1-divider"></div>
+      <div class="s1-subtitle">SABIDURÍA &nbsp;·&nbsp; SERVICIO &nbsp;·&nbsp; OBEDIENCIA</div>
+    </div>
+
+    <!-- SLIDE 2 -->
+    <div class="slide s2" id="slide-1">
+      <div class="scan-line" id="sl-1"></div>
+      <div class="s2-left">
+        <div class="gold-line-short"></div>
+        <div class="s2-title">El antes<br>y el después</div>
+        <div class="s2-subtitle">Cómo la escolta transforma<br>a quien decide entrar</div>
+      </div>
+      <div class="s2-vline"></div>
+      <div class="s2-right">
+        <svg width="180" height="280" viewBox="0 0 180 280" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="42" cy="50" r="14" fill="none" stroke="#C9A84C" stroke-width="1.5" opacity="0.4"/>
+          <line x1="42" y1="64" x2="40" y2="110" stroke="#C9A84C" stroke-width="1.5" opacity="0.4"/>
+          <line x1="40" y1="80" x2="22" y2="100" stroke="#C9A84C" stroke-width="1.5" opacity="0.4"/>
+          <line x1="40" y1="80" x2="56" y2="96" stroke="#C9A84C" stroke-width="1.5" opacity="0.4"/>
+          <line x1="40" y1="110" x2="30" y2="148" stroke="#C9A84C" stroke-width="1.5" opacity="0.4"/>
+          <line x1="40" y1="110" x2="50" y2="148" stroke="#C9A84C" stroke-width="1.5" opacity="0.4"/>
+          <text x="42" y="168" text-anchor="middle" fill="#C9A84C" font-size="9" font-family="Rajdhani, sans-serif" letter-spacing="2" opacity="0.5">ANTES</text>
+          <line x1="80" y1="100" x2="100" y2="100" stroke="#C9A84C" stroke-width="1" opacity="0.6"/>
+          <polyline points="96,94 102,100 96,106" fill="none" stroke="#C9A84C" stroke-width="1" opacity="0.6"/>
+          <circle cx="138" cy="44" r="14" fill="none" stroke="#C9A84C" stroke-width="1.5"/>
+          <line x1="138" y1="58" x2="138" y2="118" stroke="#C9A84C" stroke-width="1.5"/>
+          <line x1="138" y1="76" x2="116" y2="92" stroke="#C9A84C" stroke-width="1.5"/>
+          <line x1="138" y1="76" x2="160" y2="92" stroke="#C9A84C" stroke-width="1.5"/>
+          <line x1="138" y1="118" x2="124" y2="158" stroke="#C9A84C" stroke-width="1.5"/>
+          <line x1="138" y1="118" x2="152" y2="158" stroke="#C9A84C" stroke-width="1.5"/>
+          <line x1="160" y1="56" x2="160" y2="162" stroke="#C9A84C" stroke-width="1.2"/>
+          <line x1="157" y1="56" x2="163" y2="56" stroke="#C9A84C" stroke-width="1.2"/>
+          <text x="138" y="178" text-anchor="middle" fill="#C9A84C" font-size="9" font-family="Rajdhani, sans-serif" letter-spacing="2">DESPUÉS</text>
+        </svg>
+      </div>
+    </div>
+
+    <!-- SLIDE 3 -->
+    <div class="slide s3" id="slide-2">
+      <div class="scan-line" id="sl-2"></div>
+      <div class="s3-title glow">LA REALIDAD</div>
+      <div class="s3-line"></div>
+      <div class="s3-sub glow-white">Esto es lo que hacemos.</div>
+    </div>
+
+    <!-- SLIDE 4 -->
+    <div class="slide s4" id="slide-3">
+      <div class="scan-line" id="sl-3"></div>
+      <div class="s4-title glow-white">¿Qué te llevas?</div>
+    </div>
+
+    <!-- SLIDE 5 -->
+    <div class="slide s5" id="slide-4">
+      <div class="scan-line" id="sl-4"></div>
+      <div class="s5-bg-text">?</div>
+      <div class="s5-content">
+        <div class="s5-title glow">Dudas / Preguntas</div>
+        <div class="s5-divider"></div>
+        <div class="s5-sub">ESTE ES TU MOMENTO</div>
+      </div>
+    </div>
+
+    <!-- SLIDE 6 -->
+    <div class="slide s6" id="slide-5">
+      <div class="scan-line" id="sl-5"></div>
+      <div class="s6-corner-tl"></div>
+      <div class="s6-corner-br"></div>
+      <div class="s6-values glow">SABIDURÍA &nbsp;·&nbsp; SERVICIO &nbsp;·&nbsp; OBEDIENCIA</div>
+      <div class="s6-divider"></div>
+      <div class="s6-quote">La mente domina el cuerpo.</div>
+    </div>
+
+    <div class="slide-counter" id="counter">1 / 6</div>
+  </div>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const navEl = document.getElementById('nav');
+    const counter = document.getElementById('counter');
+    let current = 0;
+    let rafId = null;
+    let scanY = 0;
+    let scanDir = 1;
+
+    // Build nav dots
+    slides.forEach((_, i) => {
+      const dot = document.createElement('button');
+      dot.className = 'nav-dot' + (i === 0 ? ' active' : '');
+      dot.addEventListener('click', () => goTo(i));
+      navEl.appendChild(dot);
+    });
+
+    const dots = Array.from(navEl.querySelectorAll('.nav-dot'));
+
+    function goTo(n) {
+      if (n === current) return;
+      slides[current].classList.remove('active');
+      dots[current].classList.remove('active');
+      current = n;
+      slides[current].classList.add('active');
+      dots[current].classList.add('active');
+      counter.textContent = (current + 1) + ' / ' + slides.length;
+      // reset scanner position on slide change
+      scanY = 0;
+      scanDir = 1;
+    }
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'ArrowRight' && current < slides.length - 1) goTo(current + 1);
+      if (e.key === 'ArrowLeft' && current > 0) goTo(current - 1);
+    });
+
+    // Single scanner loop — moves the scan-line of the active slide only
+    function scanLoop() {
+      const activeSlide = slides[current];
+      const h = activeSlide.offsetHeight || 420;
+      const line = activeSlide.querySelector('.scan-line');
+
+      scanY += scanDir * 1.5;
+      if (scanY >= h) { scanY = h; scanDir = -1; }
+      if (scanY <= 0)  { scanY = 0; scanDir = 1; }
+
+      if (line) line.style.top = scanY + 'px';
+
+      rafId = requestAnimationFrame(scanLoop);
+    }
+
+    scanLoop();
+  </script>
+</body>
+</html>
